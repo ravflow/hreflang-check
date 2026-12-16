@@ -59,7 +59,14 @@ console.table(report.issues);
 | `annotation`, `language`, `target` | Check the XHTML namespace, alternate relation, tag format and absolute URL. |
 | `conflict`, `inconsistent` | Compare the URLs assigned to the same language within and between rows. |
 | `outside` | Add the file containing the target. Cross-domain versions may live in separate sitemaps. |
+| `fallbackOnly` | Review a return made only through `x-default` when the other page links here and lists itself with a language. An intentional fallback-only selector does not need a language. |
 | `duplicate`, `none`, `sitemapNamespace` | Review repeated links, missing XML annotations or an undeclared sitemap namespace. |
+
+## Reproduce a fallback-only return
+
+In [fallback-only.xml](examples/fallback-only.xml) the English page identifies itself as `en`. The Chinese page points to the English URL only through `x-default`. A URL-only check sees a link in both directions, but one language label is gone. The checker flags that row for review. To test the difference, add the English link shown above to the Chinese row while keeping `x-default`.
+
+This warning describes the XML, not how a particular search engine will handle it. A distinct language selection page without an explicit language of its own does not trigger the warning.
 
 ## Scope and limits
 

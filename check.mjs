@@ -79,8 +79,8 @@ export function check(sources, parse = source => new DOMParser().parseFromString
         add('error', 'duplicateUrl', url);
         continue;
       }
-      const byLanguage = new Map(), targets = new Set();
-      rows.set(url, { byLanguage, targets });
+      const byLanguage = new Map(), targets = new Set(), localized = new Set();
+      rows.set(url, { byLanguage, targets, localized });
       let count = 0;
       for (const node of nodes) {
         if (node.localName !== 'link') continue;
@@ -105,7 +105,10 @@ export function check(sources, parse = source => new DOMParser().parseFromString
         }
         byLanguage.set(lang, target);
         targets.add(target);
-        if (lang !== 'x-default') locales.add(lang);
+        if (lang !== 'x-default') {
+          locales.add(lang);
+          localized.add(target);
+        }
       }
       if (count) {
         annotated++;
@@ -119,6 +122,15 @@ export function check(sources, parse = source => new DOMParser().parseFromString
 
   if (!annotated && rows.size) add('warning', 'none', '');
   for (const [url, row] of rows) {
+    // A fallback selector may legitimately have no language of its own.
+    // Warn only when the other row explicitly names itself as a localized
+    // page, links here, and our only link back is the generic fallback.
+    const fallbackUrl = row.byLanguage.get('x-default');
+    const source = rows.get(fallbackUrl);
+    if (source && fallbackUrl !== url && !row.localized.has(fallbackUrl)
+        && source.localized.has(fallbackUrl) && source.targets.has(url)) {
+      add('warning', 'fallbackOnly', url, 'x-default', fallbackUrl);
+    }
     const checked = new Set();
     for (const [lang, target] of row.byLanguage) {
       if (target === url) continue;

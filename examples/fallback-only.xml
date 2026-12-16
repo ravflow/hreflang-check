@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://example.com/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://example.com/guide/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://example.com/zh/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/guide/"/>
+  </url>
+  <url>
+    <loc>https://example.com/zh/guide/</loc>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://example.com/zh/guide/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://example.com/guide/"/>
+  </url>
+</urlset>

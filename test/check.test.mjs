@@ -85,3 +85,46 @@ test('CLI returns meaningful exit codes and machine-readable reports', () => {
   assert.equal(JSON.parse(bad.stdout).errors,1);
   assert.equal(cli('missing-file.xml').status,2);
 });
+
+test('a fallback pointing to the same URL can hide a missing language return', () => {
+  const complete = pair + link('x-default', en);
+  const incomplete = link('fr', fr) + link('x-default', en);
+  const r = run(map(row(en, complete)), map(row(fr, incomplete)));
+  assert.deepEqual(r.issues, [
+    {severity:'warning', code:'fallbackOnly', url:fr, lang:'x-default', target:en},
+  ]);
+  assert.equal(r.errors, 0);
+  assert.deepEqual(codes(map(row(fr, complete), row(en, complete))), []);
+});
+test('a genuine x-default language selector needs no explicit language', () => {
+  const selector = 'https://example.org/choose/';
+  const tags = link('x-default', selector) + pair;
+  assert.deepEqual(codes(map(row(selector, tags), row(en, tags), row(fr, tags))), []);
+});
+test('an out-of-file fallback is not also a fallback-only return', () => {
+  const tags = link('fr', fr) + link('x-default', en);
+  assert.deepEqual(codes(map(row(fr, tags))), ['outside']);
+});
+test('a fallback target without a link to this page only gets the ordinary return error', () => {
+  const tags = link('fr', fr) + link('x-default', en);
+  assert.deepEqual(codes(map(row(en, link('en', en)), row(fr, tags))), ['return']);
+});
+test('a fallback and explicit locale in reverse XML order are accepted', () => {
+  const tags = link('x-default', en) + pair;
+  assert.deepEqual(codes(map(row(fr, tags), row(en, tags))), []);
+});
+
+test('documented fallback example is actionable and strict mode surfaces it in CI', () => {
+  const sample = example('fallback-only');
+  assert.deepEqual(codes(sample), ['fallbackOnly']);
+  const mark = '    <loc>https://example.com/zh/guide/</loc>';
+  const corrected = sample.replace(mark, mark + '\n    <xhtml:link rel="alternate" hreflang="en" href="https://example.com/guide/"/>');
+  assert.deepEqual(codes(corrected), []);
+  for (const strict of [false, true]) {
+    const r = spawnSync(process.execPath,
+      ['cli.mjs', '--json', ...(strict ? ['--strict'] : []), 'examples/fallback-only.xml'],
+      {encoding: 'utf8', cwd: new URL('../', import.meta.url)});
+    assert.equal(r.status, strict ? 1 : 0);
+    assert.equal(JSON.parse(r.stdout).warnings, 1);
+  }
+});
