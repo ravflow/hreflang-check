@@ -1,18 +1,28 @@
-# Hreflang Check
+# RavFlow Hreflang Check
 
-Check return links across XML sitemaps, including language versions split across files. The checker runs on local input and never requests the URLs it finds.
+Check hreflang return links across local XML sitemaps without fetching any URLs. An English page links to its Chinese translation. Does that translation link back? With only the English file, the answer is still unknown.
 
-**[Try the browser version](https://www.ravflow.com/tools/hreflang-check/)** · [简体中文](https://www.ravflow.com/zh-cn/tools/hreflang-check/) · [繁體中文](https://www.ravflow.com/zh-tw/tools/hreflang-check/)
+**[Run the two-file example](https://www.ravflow.com/tools/hreflang-check/#split-demo)** · [简体中文说明](README.zh-CN.md) · [简体中文工具](https://www.ravflow.com/zh-cn/tools/hreflang-check/) · [繁體中文工具](https://www.ravflow.com/zh-tw/tools/hreflang-check/)
 
-## What the two examples show
+## One link across two sitemaps
 
-The English page lists both itself and the Chinese page. In [missing-return.xml](examples/missing-return.xml) the Chinese page only lists itself. Check the example, then compare it with [valid.xml](examples/valid.xml). The correction is a single line in the Chinese URL row.
+![The English file alone leaves the return unverified. The Chinese file reveals a missing link. Adding the English link restores the pair.](examples/split/return-links.svg)
+
+Keep [en.xml](examples/split/en.xml) in all three runs. In the last run, **replace** the incomplete Chinese file with the corrected one. Loading both Chinese files at once would duplicate a URL.
+
+| Files checked with en.xml | Result | What the XML establishes |
+| --- | --- | --- |
+| No other file | `outside` · 1 warning | The Chinese URL is a target, but its own entry is unavailable. |
+| [zh-missing.xml](examples/split/zh-missing.xml) | `return` · 1 error | The Chinese entry lists only itself. |
+| [zh-fixed.xml](examples/split/zh-fixed.xml) | 0 findings | Both pages list themselves and each other. |
+
+The only addition is [line 6 of the Chinese entry](examples/split/zh-fixed.xml#L6).
 
 ```xml
 <xhtml:link rel="alternate" hreflang="en" href="https://example.com/guide/"/>
 ```
 
-If you supply only the English sitemap, an absent Chinese target is a warning. A missing return link is an error only when both URL rows are available to compare. This distinction matters for large sites that split sitemaps by market.
+For a single-sitemap site, compare [missing-return.xml](examples/missing-return.xml) with [valid.xml](examples/valid.xml). The same pair is in one file.
 
 ## Run locally
 
@@ -23,11 +33,17 @@ git clone https://github.com/ravflow/hreflang-check.git
 cd hreflang-check
 npm ci --ignore-scripts
 npm test
-node cli.mjs examples/valid.xml
-node cli.mjs --json examples/missing-return.xml
 ```
 
-The final command intentionally returns exit code 1. For a multilingual build, pass all related **URL sitemaps** together. Do not pass a sitemap index.
+Run each command separately. The second intentionally exits with code 1. The first exits with code 0 by default and 1 with `--strict`.
+
+```sh
+node cli.mjs examples/split/en.xml
+node cli.mjs examples/split/en.xml examples/split/zh-missing.xml
+node cli.mjs examples/split/en.xml examples/split/zh-fixed.xml
+```
+
+For a multilingual build, pass related **URL sitemaps** together. If you have a sitemap index, supply the XML files it lists. Use strict mode when the inputs cover the intended language pairs.
 
 ```sh
 node cli.mjs --strict path/to/en.xml path/to/zh.xml
@@ -39,6 +55,8 @@ node cli.mjs --json path/to/sitemap-0.xml > report.json
 | 0 | No errors. Review any warnings. |
 | 1 | Errors found, or warnings when using `--strict`. |
 | 2 | Unreadable, malformed, unsupported or oversized input. |
+
+Both `outside` and `regionIgnored` are warnings. In strict mode, either can fail a build even if all other checks pass.
 
 In the browser, import the ES module and supply XML text. For Node.js, pass a synchronous XML parser as the second argument as shown in [cli.mjs](cli.mjs).
 
@@ -59,6 +77,7 @@ console.table(report.issues);
 | `annotation`, `language`, `target` | Check the XHTML namespace, alternate relation, tag format and absolute URL. |
 | `conflict`, `inconsistent` | Compare the URLs assigned to the same language within and between rows. |
 | `outside` | Add the file containing the target. Cross-domain versions may live in separate sitemaps. |
+| `regionIgnored` | Google ignores the region part of tags such as `en-UK`, `fr-EU` and `en-UN`. For British English, use `en-GB`. A standalone `uk` means Ukrainian and `eu` means Basque. |
 | `fallbackOnly` | Review a return made only through `x-default` when the other page links here and lists itself with a language. An intentional fallback-only selector does not need a language. |
 | `duplicate`, `none`, `sitemapNamespace` | Review repeated links, missing XML annotations or an undeclared sitemap namespace. |
 
@@ -66,12 +85,13 @@ console.table(report.issues);
 
 In [fallback-only.xml](examples/fallback-only.xml) the English page identifies itself as `en`. The Chinese page points to the English URL only through `x-default`. A URL-only check sees a link in both directions, but one language label is gone. The checker flags that row for review. To test the difference, add the English link shown above to the Chinese row while keeping `x-default`.
 
-This warning describes the XML, not how a particular search engine will handle it. A distinct language selection page without an explicit language of its own does not trigger the warning.
+This is a review prompt. An intentional language selector with no explicit language of its own does not trigger it.
 
 ## Scope and limits
 
 - UTF-8 XML only. Up to 32 files, 4 MiB combined, 10,000 URL rows and 40,000 alternate link elements per check. DTDs and custom entity declarations are rejected.
-- Checks common two-letter language formats, optional script and region subtags, and `x-default`. It does not verify code assignments. `x-default` is optional.
+- Checks common two-letter language formats, optional script and region subtags, and `x-default`. The region warning covers only the three examples in Google’s guidance (UK, EU and UN). There is no full ISO registry lookup. `x-default` is optional.
+- Checks declared pairs. Two regional variants may each link back to the original page without linking directly to each other. A clean report cannot establish that every translation is present.
 - Uses the standard URL parser. Path case, trailing slashes and query parameters matter. No URL fetching, HTML checks, redirect validation, canonical checks or indexing predictions.
 - Sites can provide language annotations via HTML or HTTP headers instead. A sitemap without hreflang is not proof that translations are missing.
 - Reports may include your URLs. Redact private details before sharing a report or opening an issue.

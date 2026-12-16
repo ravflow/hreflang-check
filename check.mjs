@@ -30,6 +30,10 @@ function address(raw) {
   }
 }
 
+// The three examples in Google Search Central's "Incorrect region codes".
+// Check only the final region subtag. The language "uk" is Ukrainian.
+const ignoredRegions = new Set(['uk', 'eu', 'un']);
+
 // A format check only. This deliberately does not certify code assignments.
 function language(value) {
   return value === 'x-default' || /^[a-z]{2}(-[a-z]{4})?(-[a-z]{2})?$/.test(value);
@@ -102,6 +106,9 @@ export function check(sources, parse = source => new DOMParser().parseFromString
           const duplicate = byLanguage.get(lang) === target;
           add(duplicate ? 'warning' : 'error', duplicate ? 'duplicate' : 'conflict', url, lang, target);
           continue;
+        }
+        if (lang.includes('-') && ignoredRegions.has(lang.split('-').at(-1))) {
+          add('warning', 'regionIgnored', url, lang, target);
         }
         byLanguage.set(lang, target);
         targets.add(target);

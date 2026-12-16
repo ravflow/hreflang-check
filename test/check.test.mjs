@@ -128,3 +128,52 @@ test('documented fallback example is actionable and strict mode surfaces it in C
     assert.equal(JSON.parse(r.stdout).warnings, 1);
   }
 });
+
+test('the walkthrough uses real files and changes one link', () => {
+  const english = example('split/en');
+  const incomplete = example('split/zh-missing');
+  const repaired = example('split/zh-fixed');
+  const added = '    <xhtml:link rel="alternate" hreflang="en" href="https://example.com/guide/"/>\n';
+  assert.equal(repaired.replaceAll('\r\n', '\n').replace(added, ''), incomplete.replaceAll('\r\n', '\n'));
+  for (const [files, code, errors, warnings] of [
+    [[english], 'outside', 0, 1],
+    [[english, incomplete], 'return', 1, 0],
+    [[english, repaired], undefined, 0, 0],
+  ]) {
+    const r = run(...files);
+    assert.equal(r.issues[0]?.code, code);
+    assert.deepEqual([r.errors, r.warnings], [errors, warnings]);
+    assert.deepEqual(codes(...files), codes(...files.slice().reverse()));
+  }
+});
+
+test('Google reserved region examples are review items, even with a script', () => {
+  for (const label of ['en-UK', 'es-EU', 'en-un', 'zh-Hant-UK']) {
+    const r = run(map(row(en, link(label, en))));
+    assert.deepEqual([r.self, r.errors, r.warnings], [1, 0, 1]);
+    assert.equal(r.issues[0].code, 'regionIgnored');
+    assert.equal(r.issues[0].lang, label.toLowerCase());
+  }
+});
+
+test('do not confuse language codes or fallback with region codes', () => {
+  for (const label of ['uk', 'eu', 'uk-UA', 'en-GB', 'zh-Hant-TW', 'x-default']) {
+    assert.deepEqual(codes(map(row(en, link(label, en)))), []);
+  }
+});
+
+test('a region warning does not erase a separate missing return', () => {
+  const r = run(map(row(en, link('en', en), link('fr-EU', fr)), row(fr, link('fr', fr))));
+  assert.deepEqual([r.errors, r.warnings], [1, 1]);
+  assert.deepEqual(r.issues.map(i => i.code), ['regionIgnored', 'return']);
+});
+
+test('bidirectional pairs do not require a complete three-language matrix', () => {
+  const es = 'https://example.org/es/';
+  const spanish = link('es', es);
+  assert.deepEqual(codes(
+    map(row(en, pair + spanish)),
+    map(row(fr, pair)),
+    map(row(es, link('en', en) + spanish)),
+  ), []);
+});

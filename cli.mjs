@@ -28,7 +28,9 @@ if (args.includes('--help') || files.length === 0) {
     const report = check(inputs, source => parser.parseFromString(source, 'application/xml'));
     if (json) console.log(JSON.stringify(report, null, 2));
     else {
-      console.log(report.pages, 'rows |', report.annotated, 'annotated |', report.errors, 'errors |', report.warnings, 'warnings');
+      const count = (n, noun) => n + ' ' + noun + (n === 1 ? '' : 's');
+      console.log([count(report.pages, 'row'), report.annotated + ' annotated',
+        count(report.errors, 'error'), count(report.warnings, 'warning')].join(' | '));
       for (const issue of report.issues) console.log(JSON.stringify(issue));
     }
     process.exitCode = report.errors || (strict && report.warnings) ? 1 : 0;
