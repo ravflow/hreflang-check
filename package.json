@@ -1,0 +1,14 @@
+{
+  "name": "@ravflow/hreflang-check",
+  "version": "1.0.0",
+  "description": "Check hreflang links across local XML sitemaps without fetching any URLs.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://www.ravflow.com/tools/hreflang-check/",
+  "repository": "https://github.com/ravflow/hreflang-check",
+  "exports": "./check.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": { "test": "node --test", "check": "node cli.mjs" },
+  "dependencies": { "@xmldom/xmldom": "0.9.12" }
+}
